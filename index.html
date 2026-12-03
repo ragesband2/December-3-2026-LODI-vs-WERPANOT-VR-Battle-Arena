@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070a12">
+<title>LODI vs WERPANOT — VR Battle Arena</title>
+<style>
+:root{
+  --bg:#070a12;
+  --bg2:#0c1220;
+  --ink:#e8f4ff;
+  --dim:#5f7391;
+  --cyan:#22e0ff;
+  --mag:#ff2e88;
+  --gold:#ffc93c;
+  --line:rgba(34,224,255,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  overflow:hidden;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;
+}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+
+/* ---------- shared chrome ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;gap:8px;z-index:20;
+}
+.brand{font-size:11px;letter-spacing:.28em;color:var(--dim);font-weight:700}
+.toggles{display:flex;gap:6px}
+.tg{
+  border:1px solid var(--line);background:rgba(12,18,32,.7);color:var(--dim);
+  font:inherit;font-size:11px;font-weight:700;letter-spacing:.06em;
+  padding:7px 10px;border-radius:8px;cursor:pointer;transition:.15s;
+}
+.tg[aria-pressed="true"]{color:var(--cyan);border-color:rgba(34,224,255,.55);background:rgba(34,224,255,.1)}
+.tg:active{transform:scale(.95)}
+
+/* ---------- title ---------- */
+#titleScreen{justify-content:center;align-items:center;padding:24px;text-align:center}
+.title-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.title-bg::before{
+  content:"";position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(34,224,255,.10) 0%,rgba(255,46,136,.07) 38%,transparent 62%);
+}
+.grid-floor{
+  position:absolute;left:-50%;right:-50%;bottom:-10%;height:70%;
+  background-image:linear-gradient(rgba(34,224,255,.16) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(34,224,255,.16) 1px,transparent 1px);
+  background-size:44px 44px;
+  transform:perspective(320px) rotateX(66deg);
+  transform-origin:bottom center;
+  mask-image:linear-gradient(to top,#000 0%,transparent 78%);
+  -webkit-mask-image:linear-gradient(to top,#000 0%,transparent 78%);
+  animation:floorScroll 6s linear infinite;
+}
+@keyframes floorScroll{from{background-position:0 0,0 0}to{background-position:0 44px,0 0}}
+
+.title-wrap{position:relative;z-index:2;max-width:520px;width:100%}
+.vs-row{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:6px}
+.vs-name{font-size:clamp(26px,9vw,46px);font-weight:900;letter-spacing:-.02em;line-height:1}
+.vs-name.a{color:var(--cyan);text-shadow:0 0 26px rgba(34,224,255,.55)}
+.vs-name.b{color:var(--mag);text-shadow:0 0 26px rgba(255,46,136,.55)}
+.vs-mid{font-size:clamp(13px,4vw,18px);font-weight:900;color:var(--gold);letter-spacing:.1em;opacity:.9}
+.tagline{margin:14px 0 26px;color:var(--dim);font-size:13px;line-height:1.6;letter-spacing:.02em}
+.tagline b{color:var(--ink);font-weight:700}
+
+.btn{
+  display:block;width:100%;border:0;border-radius:12px;cursor:pointer;
+  font:inherit;font-weight:800;letter-spacing:.06em;font-size:15px;
+  padding:16px;margin-bottom:10px;transition:.15s;position:relative;overflow:hidden;
+}
+.btn:active{transform:scale(.975)}
+.btn-primary{background:var(--cyan);color:#04121a;box-shadow:0 0 0 1px rgba(34,224,255,.5),0 10px 34px -10px rgba(34,224,255,.85)}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--ink);border:1px solid rgba(255,255,255,.12)}
+.btn-vr{background:var(--mag);color:#1a0410;box-shadow:0 0 0 1px rgba(255,46,136,.5),0 10px 34px -10px rgba(255,46,136,.85)}
+.btn small{display:block;font-size:10px;font-weight:600;letter-spacing:.04em;opacity:.72;margin-top:3px}
+.footnote{margin-top:18px;font-size:10.5px;color:#3d4c63;line-height:1.6;letter-spacing:.03em}
+
+/* ---------- battle ---------- */
+#battleScreen{background:var(--bg)}
+.arena{
+  position:relative;flex:1;min-height:0;overflow:hidden;
+  background:radial-gradient(ellipse 90% 70% at 50% 42%,#101a2e 0%,#080c16 62%,#05070d 100%);
+}
+.arena .floor{
+  position:absolute;left:-60%;right:-60%;bottom:-6%;height:62%;
+  background-image:linear-gradient(rgba(34,224,255,.13) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(34,224,255,.13) 1px,transparent 1px);
+  background-size:38px 38px;
+  transform:perspective(300px) rotateX(64deg);transform-origin:bottom center;
+  mask-image:linear-gradient(to top,#000,transparent 80%);
+  -webkit-mask-image:linear-gradient(to top,#000,transparent 80%);
+}
+.arena.shake{animation:shake .32s}
+@keyframes shake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-7px,4px)}
+  40%{transform:translate(6px,-5px)}
+  60%{transform:translate(-4px,-3px)}
+  80%{transform:translate(3px,4px)}
+}
+
+.hpbar-wrap{position:absolute;top:0;left:0;right:0;display:flex;gap:10px;padding:10px 12px;z-index:6}
+.hpcol{flex:1;min-width:0}
+.hpcol.right{text-align:right}
+.hpname{font-size:10.5px;font-weight:900;letter-spacing:.16em;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hpcol.left .hpname{color:var(--cyan)}
+.hpcol.right .hpname{color:var(--mag)}
+.hptrack{height:9px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden;position:relative}
+.hpfill{height:100%;width:100%;border-radius:5px;transition:width .45s cubic-bezier(.2,.8,.3,1)}
+.hpcol.left .hpfill{background:var(--cyan);box-shadow:0 0 14px rgba(34,224,255,.7)}
+.hpcol.right .hpfill{background:var(--mag);box-shadow:0 0 14px rgba(255,46,136,.7);margin-left:auto}
+.hpnum{font-size:9.5px;color:var(--dim);margin-top:4px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+
+.fighters{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 6%;z-index:4}
+.fighter{position:relative;width:34%;max-width:150px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;transition:transform .18s}
+.fighter svg{width:100%;height:100%;overflow:visible}
+.fighter .glow{filter:drop-shadow(0 0 18px currentColor)}
+.fighter.lodi{color:var(--cyan);animation:bob 2.6s ease-in-out infinite}
+.fighter.werp{color:var(--mag);animation:bob 2.6s ease-in-out infinite .5s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+.fighter.lunge-r{animation:lungeR .34s ease-out}
+.fighter.lunge-l{animation:lungeL .34s ease-out}
+@keyframes lungeR{0%{transform:translateX(0)}45%{transform:translateX(34px) scale(1.06)}100%{transform:translateX(0)}}
+@keyframes lungeL{0%{transform:translateX(0)}45%{transform:translateX(-34px) scale(1.06)}100%{transform:translateX(0)}}
+.fighter.hurt{animation:hurt .34s}
+@keyframes hurt{0%,100%{filter:none}30%{filter:brightness(2.6) saturate(.2)}}
+.fighter.down{opacity:.28;filter:grayscale(1);animation:none}
+
+.dmgpop{
+  position:absolute;left:50%;top:26%;transform:translateX(-50%);
+  font-size:26px;font-weight:900;color:var(--gold);pointer-events:none;
+  text-shadow:0 2px 12px rgba(0,0,0,.9);animation:pop 1s ease-out forwards;z-index:9;
+}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}25%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-46px) scale(1)}}
+
+.werpa-meter{position:absolute;left:12px;right:12px;bottom:8px;z-index:6}
+.wm-label{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.16em;color:var(--dim);margin-bottom:4px;font-weight:700}
+.wm-track{height:6px;border-radius:4px;background:rgba(255,255,255,.07);overflow:hidden}
+.wm-fill{height:100%;width:0%;background:var(--gold);box-shadow:0 0 12px rgba(255,201,60,.8);transition:width .4s}
+.wm-fill.full{animation:pulseGold 1s ease-in-out infinite}
+@keyframes pulseGold{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ---------- log ---------- */
+.logbox{
+  height:74px;overflow-y:auto;padding:8px 14px;background:#05080f;
+  border-top:1px solid rgba(255,255,255,.06);font-size:11.5px;line-height:1.55;
+  color:var(--dim);scrollbar-width:none;
+}
+.logbox::-webkit-scrollbar{display:none}
+.logbox p{margin:0 0 3px}
+.logbox .l{color:var(--cyan)}
+.logbox .w{color:var(--mag)}
+.logbox .g{color:var(--gold)}
+.logbox .n{color:#8fa3bd}
+
+/* ---------- actions ---------- */
+.actions{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  padding:10px 12px calc(12px + env(safe-area-inset-bottom));
+  background:#080c16;border-top:1px solid rgba(255,255,255,.06);
+}
+.act{
+  border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);
+  color:var(--ink);border-radius:11px;padding:12px 8px;cursor:pointer;
+  font:inherit;font-weight:800;font-size:12.5px;letter-spacing:.03em;
+  transition:.13s;text-align:center;line-height:1.25;
+}
+.act:active:not(:disabled){transform:scale(.96);background:rgba(34,224,255,.14);border-color:rgba(34,224,255,.5)}
+.act:disabled{opacity:.3;cursor:not-allowed}
+.act .sub{display:block;font-size:9.5px;font-weight:600;color:var(--dim);margin-top:3px;letter-spacing:.02em}
+.act.ult{border-color:rgba(255,201,60,.45);background:rgba(255,201,60,.09);color:var(--gold)}
+.act.ult:active:not(:disabled){background:rgba(255,201,60,.2)}
+.act.ult.ready{animation:pulseGold 1.1s ease-in-out infinite}
+
+/* ---------- overlay ---------- */
+.overlay{
+  position:absolute;inset:0;z-index:30;display:none;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:28px;
+  background:rgba(4,7,13,.93);backdrop-filter:blur(6px);
+}
+.overlay.on{display:flex}
+.ov-title{font-size:clamp(24px,8vw,38px);font-weight:900;letter-spacing:-.01em;margin-bottom:8px}
+.ov-sub{color:var(--dim);font-size:13px;margin-bottom:24px;line-height:1.6;max-width:340px}
+.ov-title.win{color:var(--cyan);text-shadow:0 0 30px rgba(34,224,255,.6)}
+.ov-title.lose{color:var(--mag);text-shadow:0 0 30px rgba(255,46,136,.6)}
+.ov-btns{width:100%;max-width:320px}
+
+/* ---------- VR ---------- */
+#vrScreen{background:#000}
+#vrCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.vr-hud{position:absolute;inset:0;pointer-events:none;z-index:5}
+.vr-top{
+  position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;
+  display:flex;justify-content:center;gap:8px;pointer-events:auto;
+}
+.vr-btn{
+  pointer-events:auto;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.55);
+  color:#fff;font:inherit;font-size:11px;font-weight:800;letter-spacing:.08em;
+  padding:9px 14px;border-radius:9px;cursor:pointer;backdrop-filter:blur(8px);
+}
+.vr-btn:active{transform:scale(.95)}
+.vr-hint{
+  position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;
+  text-align:center;font-size:10.5px;color:rgba(255,255,255,.5);letter-spacing:.06em;
+  padding:0 20px;line-height:1.6;
+}
+.vr-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:30px;background:rgba(0,0,0,.82);z-index:8;
+}
+.vr-center h2{font-size:20px;margin:0 0 10px;letter-spacing:.02em}
+.vr-center p{color:#8fa3bd;font-size:12.5px;line-height:1.7;max-width:330px;margin:0 0 22px}
+.vr-center .btn{max-width:300px;margin-left:auto;margin-right:auto}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ TITLE ============ -->
+  <section class="screen on" id="titleScreen">
+    <div class="title-bg"><div class="grid-floor"></div></div>
+    <div class="topbar" style="position:absolute;top:0;left:0;right:0">
+      <div class="brand">TEAMILY ARCADE</div>
+      <div class="toggles">
+        <button class="tg" id="tgSound" aria-pressed="true">🔊 TUNOG</button>
+        <button class="tg" id="tgVoice" aria-pressed="true">🗣 BOSES</button>
+      </div>
+    </div>
+    <div class="title-wrap">
+      <div class="vs-row">
+        <span class="vs-name a">LODI</span>
+        <span class="vs-mid">VS</span>
+        <span class="vs-name b">WERPANOT</span>
+      </div>
+      <p class="tagline">
+        Turn-based na labanan ng <b>lodi</b> at <b>werpa</b>.<br>
+        May AI voice, sound effects, at <b>VR mode</b> — lahat sa loob ng isang file.
+      </p>
+      <button class="btn btn-primary" id="btnStart">SIMULAN ANG LABAN<small>Turn-based · 1 player</small></button>
+      <button class="btn btn-vr" id="btnVR">PUMASOK SA VR MODE<small>Stereo view · gyroscope look</small></button>
+      <p class="footnote">Walang download. Walang internet na kailangan pagkatapos mag-load.<br>Buksan sa Chrome sa phone para sa pinakamagandang experience.</p>
+    </div>
+  </section>
+
+  <!-- ============ BATTLE ============ -->
+  <section class="screen" id="battleScreen">
+    <div class="topbar" style="position:absolute;top:0;left:0;right:0;z-index:22">
+      <div class="brand">ROUND 1</div>
+      <div class="toggles">
+        <button class="tg" id="tgSound2" aria-pressed="true">🔊</button>
+        <button class="tg" id="tgVoice2" aria-pressed="true">🗣</button>
+        <button class="tg" id="btnVR2">VR</button>
+      </div>
+    </div>
+
+    <div class="arena" id="arena">
+      <div class="floor"></div>
+
+      <div class="hpbar-wrap">
+        <div class="hpcol left">
+          <div class="hpname">LODI</div>
+          <div class="hptrack"><div class="hpfill" id="hpLodi"></div></div>
+          <div class="hpnum" id="numLodi">100 / 100</div>
+        </div>
+        <div class="hpcol right">
+          <div class="hpname">WERPANOT</div>
+          <div class="hptrack"><div class="hpfill" id="hpWerp"></div></div>
+          <div class="hpnum" id="numWerp">100 / 100</div>
+        </div>
+      </div>
+
+      <div class="fighters">
+        <div class="fighter lodi" id="fLodi">
+          <svg viewBox="0 0 100 100" class="glow" aria-hidden="true">
+            <polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill="rgba(34,224,255,.09)" stroke="currentColor" stroke-width="2.5"/>
+            <polygon points="50,20 78,35 78,65 50,80 22,65 22,35" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/>
+            <path d="M50 26 L57 45 L77 45 L61 57 L67 77 L50 65 L33 77 L39 57 L23 45 L43 45 Z" fill="currentColor" opacity=".92"/>
+          </svg>
+        </div>
+        <div class="fighter werp" id="fWerp">
+          <svg viewBox="0 0 100 100" class="glow" aria-hidden="true">
+            <polygon points="50,4 92,27 92,73 50,96 8,73 8,27" fill="rgba(255,46,136,.09)" stroke="currentColor" stroke-width="2.5"/>
+            <polygon points="50,20 78,35 78,65 50,80 22,65 22,35" fill="none" stroke="currentColor" stroke-width="1" opacity=".45"/>
+            <path d="M56 22 L30 56 L46 56 L40 80 L72 44 L54 44 Z" fill="currentColor" opacity=".92"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="werpa-meter">
+        <div class="wm-label"><span>WERPA METER</span><span id="wmPct">0%</span></div>
+        <div class="wm-track"><div class="wm-fill" id="wmFill"></div></div>
+      </div>
+    </div>
+
+    <div class="logbox" id="log"></div>
+
+    <div class="actions" id="actions">
+      <button class="act" data-move="suntok">SUNTONG LODI<span class="sub">9–15 dmg · +18 werpa</span></button>
+      <button class="act" data-move="sigaw">SIGAW NG LODI<span class="sub">4–7 dmg · heal 6 · +25 werpa</span></button>
+      <button class="act" data-move="depensa">DEPENSA<span class="sub">bawas 60% dmg · +12 werpa</span></button>
+      <button class="act ult" data-move="werpa" id="btnUlt">WERPA BLAST<span class="sub">26–38 dmg · kailangan 100%</span></button>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="ov-title" id="ovTitle">PANALO!</div>
+      <div class="ov-sub" id="ovSub"></div>
+      <div class="ov-btns">
+        <button class="btn btn-primary" id="btnAgain">LABAN ULIT</button>
+        <button class="btn btn-ghost" id="btnHome">BUMALIK SA MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VR ============ -->
+  <section class="screen" id="vrScreen">
+    <canvas id="vrCanvas"></canvas>
+    <div class="vr-hud">
+      <div class="vr-top">
+        <button class="vr-btn" id="vrGyro">I-ENABLE ANG GYRO</button>
+        <button class="vr-btn" id="vrExit">EXIT VR</button>
+      </div>
+      <div class="vr-hint" id="vrHint">Igalaw ang phone para tumingin · o i-drag ang screen</div>
+    </div>
+    <div class="vr-center" id="vrCenter">
+      <h2>VR MODE</h2>
+      <p>Ilagay ang phone sa cardboard o hawakan lang ito. Dalawang mata, isang arena — stereoscopic view na gumagana sa Chrome.</p>
+      <button class="btn btn-vr" id="vrGo">PUMASOK</button>
+      <button class="btn btn-ghost" id="vrBack">BUMALIK</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+var $ = function(s,r){ return (r||document).querySelector(s); };
+var rnd = function(a,b){ return a + Math.random()*(b-a); };
+var ri  = function(a,b){ return Math.floor(rnd(a,b+1)); };
+var clamp = function(v,a,b){ return Math.max(a,Math.min(b,v)); };
+
+/* =========================================================
+   AUDIO ENGINE  (Web Audio API — synthesized, zero files)
+   ========================================================= */
+var actx = null, noiseBuf = null;
+var soundOn = localStorage.getItem('lw-sound') !== 'false';
+var voiceOn = localStorage.getItem('lw-voice') !== 'false';
+
+function AC(){
+  if(!actx){
+    var C = window.AudioContext || window.webkitAudioContext;
+    if(!C) return null;
+    try { actx = new C(); } catch(e){ return null; }
+  }
+  if(actx.state === 'suspended'){ actx.resume(); }
+  return actx;
+}
+function getNoise(){
+  var c = AC(); if(!c) return null;
+  if(!noiseBuf){
+    noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate*0.8), c.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for(var i=0;i<d.length;i++){ d[i] = Math.random()*2-1; }
+  }
+  var s = c.createBufferSource(); s.buffer = noiseBuf; return s;
+}
+function env(g, peak, dur, t0){
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(peak, t0+0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+}
+
+function sfxPunch(){
+  if(!soundOn) return; var c = AC(); if(!c) return;
+  var t = c.currentTime;
+  var n = getNoise(); if(!n) return;
+  var f = c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=1100; f.Q.value=1.1;
+  var g = c.createGain(); env(g, 0.42, 0.16, t);
+  n.connect(f); f.connect(g); g.connect(c.destination);
+  n.start(t); n.stop(t+0.2);
+  var o = c.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(48, t+0.14);
+  var g2 = c.createGain(); env(g2, 0.5, 0.18, t);
+  o.connect(g2); g2.connect(c.destination); o.start(t); o.stop(t+0.2);
+}
+function sfxWhoosh(){
+  if(!soundOn) return; var c = AC(); if(!c) return;
+  var t = c.currentTime;
+  var n = getNoise(); if(!n) return;
+  var f = c.createBiquadFilter(); f.type='bandpass'; f.Q.value=2.4;
+  f.frequency.setValueAtTime(320, t); f.frequency.exponentialRampToValueAtTime(2600, t+0.22);
+  var g = c.createGain(); env(g, 0.3, 0.26, t);
+  n.connect(f); f.connect(g); g.connect(c.destination);
+  n.start(t); n.stop(t+0.3);
+}
+function sfxHit(){
+  if(!soundOn) return; var c = AC(); if(!c) return;
+  var t = c.currentTime;
+  var o = c.createOscillator(); o.type='square';
+  o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(38, t+0.22);
+  var g = c.createGain(); env(g, 0.34, 0.26, t);
+  var f = c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=700;
+  o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.3);
+}
+function sfxCharge(){
+  if(!soundOn) return; var c = AC(); if(!c) return;
+  var t = c.currentTime;
+  var o = c.createOscillator(); o.type='sawtooth';
+  o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(880, t+0.5);
+  var g = c.createGain(); env(g, 0.16, 0.55, t);
+  var f = c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1800;
+  o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.6);
+}
+function sfxBlast(){
+  if(!soundOn) return; var c = AC(); if(!c) return;
+  var t = c.currentTime;
+  var n = getNoise(); if(!n) return;
+  var f = c.createBiquadFilter(); f.type='lowpass';
+  f.frequency.setValueAtTime(4200, t); f.frequency.exponentialRampToValueAtTime(180, t+0.6);
+  var g = c.createGain(); env(g, 0.55, 0.65, t);
+  n.connect(f); f.connect(g); g.connect(c.destination); n.start(t); n.stop(t+0.7);
+  var o = c.createOscillator(); o.type='sine';
+  o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(30, t+0.55);
+  var g2 = c.createGain(); env(g2, 0.6, 0.6, t);
+  o.connect(g2); g2.connect(c.destination); o.start(t); o.stop(t+0.65);
+}
+function sfxClick(){
+  if(!soundOn) return; var c = AC(); if(!c) return;
+  var t = c.currentTime;
+  var o = c.createOscillator(); o.type='triangle';
+  o.frequency.setValueAtTime(760, t); o.frequency.exponentialRampToValueAtTime(420, t+0.07);
+  var g = c.createGain(); env(g, 0.14, 0.09, t);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.1);
+}
+function sfxWin(){
+  if(!soundOn) return; var c = AC(); if(!c) return;
+  var t = c.currentTime;
+  var notes = [523.25, 659.25, 783.99, 1046.5];
+  for(var i=0;i<notes.length;i++){
+    var o = c.createOscillator(); o.type='triangle';
+    o.frequency.value = notes[i];
+    var g = c.createGain();
+    var st = t + i*0.11;
+    g.gain.setValueAtTime(0.0001, st);
+    g.gain.exponentialRampToValueAtTime(0.22, st+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, st+0.42);
+    o.connect(g); g.connect(c.destination); o.start(st); o.stop(st+0.45);
+  }
+}
+function sfxLose(){
+  if(!soundOn) return; var c = AC(); if(!c) return;
+  var t = c.currentTime;
+  var notes = [392, 329.63, 261.63, 196];
+  for(var i=0;i<notes.length;i++){
+    var o = c.createOscillator(); o.type='sawtooth';
+    o.frequency.value = notes[i];
+    var f = c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900;
+    var g = c.createGain();
+    var st = t + i*0.14;
+    g.gain.setValueAtTime(0.0001, st);
+    g.gain.exponentialRampToValueAtTime(0.16, st+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, st+0.5);
+    o.connect(f); f.connect(g); g.connect(c.destination); o.start(st); o.stop(st+0.55);
+  }
+}
+
+/* =========================================================
+   AI VOICE ENGINE  (Web Speech API — built into Chrome)
+   ========================================================= */
+var voices = [];
+var chosenVoice = null;
+
+function loadVoices(){
+  if(!('speechSynthesis' in window)) return;
+  voices = window.speechSynthesis.getVoices() || [];
+  var pref = ['fil','tl','en-PH','en-GB','en-US'];
+  for(var p=0;p<pref.length;p++){
+    for(var i=0;i<voices.length;i++){
+      if(voices[i].lang && voices[i].lang.toLowerCase().indexOf(pref[p]) === 0){
+        chosenVoice = voices[i]; return;
+      }
+    }
+  }
+  chosenVoice = voices[0] || null;
+}
+if('speechSynthesis' in window){
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+function say(text, who){
+  if(!voiceOn) return;
+  if(!('speechSynthesis' in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    if(chosenVoice) u.voice = chosenVoice;
+    u.lang = (chosenVoice && chosenVoice.lang) || 'fil-PH';
+    u.rate = who === 'werp' ? 0.92 : 1.06;
+    u.pitch = who === 'werp' ? 0.55 : 1.35;
+    u.volume = 0.95;
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* voice unavailable — silent fail */ }
+}
+
+/* =========================================================
+   GAME STATE
+   ========================================================= */
+var G = {
+  lodi: { hp:100, max:100, werpa:0, guard:false },
+  werp: { hp:100, max:100, werpa:0, guard:false },
+  busy:false, over:false
+};
+
+var TAUNTS = {
+  lodi: [
+    'Lodi ako, hindi ka lodi!',
+    'Werpa mo? Werpa ko ang totoo!',
+    'Suntok ng lodi, tiklop ka ngayon!',
+    'Solid ang lodi, walang sablay!',
+    'Petmalu ang galaw ko, pre!'
+  ],
+  werp: [
+    'Werpanot ako, walang werpa sa iyo!',
+    'Lodi ka lang, werpa ako!',
+    'Tiklop ang lodi ngayon!',
+    'Wala kang laban sa werpanot!',
+    'Sasabog ang lodi sa werpa ko!'
+  ]
+};
+function taunt(who){
+  var arr = TAUNTS[who];
+  return arr[ri(0, arr.length-1)];
+}
+
+/* =========================================================
+   DOM REFS
+   ========================================================= */
+var elArena   = $('#arena');
+var elHpLodi  = $('#hpLodi'),  elHpWerp  = $('#hpWerp');
+var elNumLodi = $('#numLodi'), elNumWerp = $('#numWerp');
+var elWmFill  = $('#wmFill'),  elWmPct   = $('#wmPct');
+var elLog     = $('#log');
+var elFLodi   = $('#fLodi'),   elFWerp   = $('#fWerp');
+var elOverlay = $('#overlay'), elOvTitle = $('#ovTitle'), elOvSub = $('#ovSub');
+var elBtnUlt  = $('#btnUlt');
+var elActions = $('#actions');
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function render(){
+  var lp = clamp(G.lodi.hp / G.lodi.max, 0, 1) * 100;
+  var wp = clamp(G.werp.hp / G.werp.max, 0, 1) * 100;
+  elHpLodi.style.width = lp + '%';
+  elHpWerp.style.width = wp + '%';
+  elNumLodi.textContent = Math.max(0, Math.round(G.lodi.hp)) + ' / ' + G.lodi.max;
+  elNumWerp.textContent = Math.max(0, Math.round(G.werp.hp)) + ' / ' + G.werp.max;
+
+  var wm = clamp(G.lodi.werpa, 0, 100);
+  elWmFill.style.width = wm + '%';
+  elWmPct.textContent = Math.round(wm) + '%';
+  if(wm >= 100){ elWmFill.classList.add('full'); } else { elWmFill.classList.remove('full'); }
+
+  var ready = wm >= 100 && !G.busy && !G.over;
+  elBtnUlt.disabled = !ready;
+  if(ready){ elBtnUlt.classList.add('ready'); } else { elBtnUlt.classList.remove('ready'); }
+}
+
+function log(msg, cls){
+  var p = document.createElement('p');
+  if(cls) p.className = cls;
+  p.textContent = msg;
+  elLog.appendChild(p);
+  elLog.scrollTop = elLog.scrollHeight;
+  while(elLog.children.length > 40){ elLog.removeChild(elLog.firstChild); }
+}
+
+function popDamage(targetEl, amount, color){
+  var d = document.createElement('div');
+  d.className = 'dmgpop';
+  d.textContent = '-' + amount;
+  if(color) d.style.color = color;
+  targetEl.appendChild(d);
+  setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 1000);
+}
+
+function shake(){
+  elArena.classList.remove('shake');
+  void elArena.offsetWidth;
+  elArena.classList.add('shake');
+  setTimeout(function(){ elArena.classList.remove('shake'); }, 340);
+}
+
+function lunge(el, dir){
+  var cls = dir === 'r' ? 'lunge-r' : 'lunge-l';
+  el.classList.remove('lunge-r','lunge-l');
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(function(){ el.classList.remove(cls); }, 360);
+}
+
+function hurt(el){
+  el.classList.remove('hurt');
+  void el.offsetWidth;
+  el.classList.add('hurt');
+  setTimeout(function(){ el.classList.remove('hurt'); }, 360);
+}
+
+/* =========================================================
+   COMBAT
+   ========================================================= */
+function applyDamage(target, amount, targetEl, color){
+  var dmg = Math.round(amount);
+  if(target.guard){
+    dmg = Math.round(dmg * 0.4);
+    target.guard = false;
+    log('  › Naka-depensa! Bawas ang damage.', 'n');
+  }
+  target.hp = Math.max(0, target.hp - dmg);
+  popDamage(targetEl, dmg, color);
+  hurt(targetEl);
+  shake();
+  sfxHit();
+  render();
+  return dmg;
+}
+
+function playerAct(move){
+  if(G.busy || G.over) return;
+  G.busy = true;
+  setActionsEnabled(false);
+  sfxClick();
+
+  if(move === 'suntok'){
+    lunge(elFLodi, 'r'); sfxWhoosh();
+    setTimeout(function(){
+      sfxPunch();
+      var d = applyDamage(G.werp, rnd(9,15), elFWerp, '#ffc93c');
+      log('LODI: Suntong Lodi! ' + d + ' damage.', 'l');
+      G.lodi.werpa = clamp(G.lodi.werpa + 18, 0, 100);
+      render();
+      afterPlayer();
+    }, 170);
+  }
+  else if(move === 'sigaw'){
+    sfxCharge();
+    setTimeout(function(){
+      var d = applyDamage(G.werp, rnd(4,7), elFWerp, '#ffc93c');
+      var heal = 6;
+      G.lodi.hp = Math.min(G.lodi.max, G.lodi.hp + heal);
+      G.lodi.werpa = clamp(G.lodi.werpa + 25, 0, 100);
+      log('LODI: Sigaw ng Lodi! ' + d + ' damage, +' + heal + ' HP.', 'l');
+      say(taunt('lodi'), 'lodi');
+      render();
+      afterPlayer();
+    }, 220);
+  }
+  else if(move === 'depensa'){
+    G.lodi.guard = true;
+    G.lodi.werpa = clamp(G.lodi.werpa + 12, 0, 100);
+    log('LODI: Depensa! Bababa ang susunod na damage.', 'l');
+    sfxClick();
+    render();
+    setTimeout(afterPlayer, 320);
+  }
+  else if(move === 'werpa'){
+    if(G.lodi.werpa < 100){ G.busy = false; setActionsEnabled(true); return; }
+    G.lodi.werpa = 0;
+    sfxCharge();
+    log('LODI: WERPA BLAST!!!', 'g');
+    say('Werpa blast!', 'lodi');
+    setTimeout(function(){
+      sfxBlast();
+      var d = applyDamage(G.werp, rnd(26,38), elFWerp, '#ff2e88');
+      log('  › Tumama ang werpa! ' + d + ' damage.', 'g');
+      render();
+      afterPlayer();
+    }, 480);
+  }
+}
+
+function afterPlayer(){
+  render();
+  if(G.werp.hp <= 0){ endGame(true); return; }
+  setTimeout(werpTurn, 720);
+}
+
+function werpTurn(){
+  if(G.over) return;
+  var w = G.werp;
+  var move;
+
+  if(w.werpa >= 100 && Math.random() < 0.62){
+    move = 'beam';
+  } else {
+    var r = Math.random();
+    if(r < 0.52) move = 'kalmot';
+    else if(r < 0.80) move = 'suntok';
+    else move = 'depensa';
+  }
+
+  if(move === 'kalmot'){
+    lunge(elFWerp, 'l'); sfxWhoosh();
+    setTimeout(function(){
+      sfxPunch();
+      var d = applyDamage(G.lodi, rnd(8,14), elFLodi, '#ff2e88');
+      log('WERPANOT: Kalmot ng Werpa! ' + d + ' damage.', 'w');
+      w.werpa = clamp(w.werpa + 20, 0, 100);
+      render();
+      finishWerpTurn();
+    }, 170);
+  }
+  else if(move === 'suntok'){
+    lunge(elFWerp, 'l'); sfxWhoosh();
+    setTimeout(function(){
+      sfxPunch();
+      var d = applyDamage(G.lodi, rnd(6,11), elFLodi, '#ff2e88');
+      log('WERPANOT: Suntok! ' + d + ' damage.', 'w');
+      w.werpa = clamp(w.werpa + 16, 0, 100);
+      render();
+      finishWerpTurn();
+    }, 170);
+  }
+  else if(move === 'depensa'){
+    w.guard = true;
+    w.werpa = clamp(w.werpa + 14, 0, 100);
+    log('WERPANOT: Nag-depensa. Bababa ang susunod na damage.', 'w');
+    sfxClick();
+    render();
+    setTimeout(finishWerpTurn, 300);
+  }
+  else if(move === 'beam'){
+    w.werpa = 0;
+    sfxCharge();
+    log('WERPANOT: WERPA BEAM!!!', 'g');
+    say(taunt('werp'), 'werp');
+    setTimeout(function(){
+      sfxBlast();
+      var d = applyDamage(G.lodi, rnd(22,32), elFLodi, '#ff2e88');
+      log('  › Tumama ang beam! ' + d + ' damage.', 'g');
+      render();
+      finishWerpTurn();
+    }, 480);
+  }
+}
+
+function finishWerpTurn(){
+  render();
+  if(G.lodi.hp <= 0){ endGame(false); return; }
+  G.busy = false;
+  setActionsEnabled(true);
+  render();
+}
+
+function setActionsEnabled(on){
+  var btns = elActions.querySelectorAll('.act');
+  for(var i=0;i<btns.length;i++){
+    var b = btns[i];
+    if(b.getAttribute('data-move') === 'werpa'){
+      b.disabled = !on || G.lodi.werpa < 100;
+    } else {
+      b.disabled = !on;
+    }
+  }
+}
+
+function endGame(playerWon){
+  G.over = true;
+  G.busy = true;
+  setActionsEnabled(false);
+
+  if(playerWon){
+    elFWerp.classList.add('down');
+    sfxWin();
+    say('Lodi ka talaga! Panalo ka!', 'lodi');
+    elOvTitle.textContent = 'PANALO!';
+    elOvTitle.className = 'ov-title win';
+    elOvSub.textContent = 'Tiklop ang werpanot. Solid ang lodi — ' + Math.round(G.lodi.hp) + ' HP pa ang natira.';
+  } else {
+    elFLodi.classList.add('down');
+    sfxLose();
+    say('Werpanot ang panalo. Bawi ka next time, lodi.', 'werp');
+    elOvTitle.textContent = 'TALO...';
+    elOvTitle.className = 'ov-title lose';
+    elOvSub.textContent = 'Natalo ang lodi sa werpa. Subukan mong i-max ang werpa meter bago mag-blast.';
+  }
+  setTimeout(function(){ elOverlay.classList.add('on'); }, 700);
+}
+
+/* =========================================================
+   GAME LIFECYCLE
+   ========================================================= */
+function resetGame(){
+  G.lodi = { hp:100, max:100, werpa:0, guard:false };
+  G.werp = { hp:100, max:100, werpa:0, guard:false };
+  G.busy = false; G.over = false;
+  elFLodi.classList.remove('down');
+  elFWerp.classList.remove('down');
+  elOverlay.classList.remove('on');
+  elLog.innerHTML = '';
+  log('Labanan nagsimula. Ikaw si LODI. Piliin ang galaw.', 'n');
+  render();
+  setActionsEnabled(true);
+}
+
+function showScreen(id){
+  var screens = document.querySelectorAll('.screen');
+  for(var i=0;i<screens.length;i++){ screens[i].classList.remove('on'); }
+  $('#' + id).classList.add('on');
+}
+
+function startBattle(){
+  AC();
+  sfxClick();
+  showScreen('battleScreen');
+  resetGame();
+  say('Labanan! Lodi versus Werpanot!', 'lodi');
+}
+
+/* =========================================================
+   VR MODE — stereoscopic canvas renderer
+   ========================================================= */
+var VR = {
+  active:false, raf:0, t:0,
+  yaw:0, pitch:0,
+  targetYaw:0, targetPitch:0,
+  gyroOn:false,
+  particles:[],
+  canvas:null, ctx:null,
+  dpr:1, w:0, h:0,
+  drag:false, lastX:0, lastY:0
+};
+
+function vrResize(){
+  var c = VR.canvas; if(!c) return;
+  VR.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  VR.w = c.clientWidth;
+  VR.h = c.clientHeight;
+  c.width = Math.floor(VR.w * VR.dpr);
+  c.height = Math.floor(VR.h * VR.dpr);
+}
+
+function project(x, y, z, camX, camY, camZ, yaw, pitch){
+  var dx = x - camX, dy = y - camY, dz = z - camZ;
+  var cy = Math.cos(-yaw), sy = Math.sin(-yaw);
+  var rx = dx*cy - dz*sy;
+  var rz = dx*sy + dz*cy;
+  var cp = Math.cos(-pitch), sp = Math.sin(-pitch);
+  var ry = dy*cp - rz*sp;
+  var rz2 = dy*sp + rz*cp;
+  if(rz2 > -0.15) return null;
+  var inv = 1 / (-rz2);
+  return { x: rx*inv, y: ry*inv, d: -rz2 };
+}
+
+function drawEye(ctx, ox, oy, ew, eh, eyeOffset){
+  var fov = 1.15;
+  var scale = (eh * 0.5) / Math.tan(fov * 0.5);
+  var cx = ox + ew * 0.5;
+  var cy = oy + eh * 0.5;
+
+  var camX = eyeOffset, camY = 0, camZ = 0;
+  var yaw = VR.yaw, pitch = VR.pitch;
+
+  /* --- sky --- */
+  var sky = ctx.createLinearGradient(0, oy, 0, oy + eh);
+  sky.addColorStop(0, '#05070d');
+  sky.addColorStop(0.55, '#0a1120');
+  sky.addColorStop(1, '#0d1526');
+  ctx.fillStyle = sky;
+  ctx.fillRect(ox, oy, ew, eh);
+
+  /* --- horizon glow --- */
+  var hz = project(0, 0, -40, camX, camY, camZ, yaw, pitch);
+  if(hz){
+    var hy = cy - hz.y * scale;
+    var g = ctx.createRadialGradient(cx, hy, 0, cx, hy, eh * 0.55);
+    g.addColorStop(0, 'rgba(34,224,255,0.16)');
+    g.addColorStop(0.5, 'rgba(255,46,136,0.07)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(ox, oy, ew, eh);
+  }
+
+  /* --- ground grid --- */
+  ctx.lineWidth = Math.max(1, VR.dpr * 0.8);
+  var gi, gx, gz, p1, p2;
+  for(gi = -12; gi <= 12; gi++){
+    gx = gi * 2.2;
+    p1 = project(gx, -1.6, -1.5, camX, camY, camZ, yaw, pitch);
+    p2 = project(gx, -1.6, -34, camX, camY, camZ, yaw, pitch);
+    if(p1 && p2){
+      ctx.strokeStyle = 'rgba(34,224,255,' + (0.05 + 0.10 * (1 - Math.abs(gi)/12)) + ')';
+      ctx.beginPath();
+      ctx.moveTo(cx + p1.x*scale, cy - p1.y*scale);
+      ctx.lineTo(cx + p2.x*scale, cy - p2.y*scale);
+      ctx.stroke();
+    }
+  }
+  for(gz = -2; gz >= -34; gz -= 2.2){
+    p1 = project(-26, -1.6, gz, camX, camY, camZ, yaw, pitch);
+    p2 = project(26, -1.6, gz, camX, camY, camZ, yaw, pitch);
+    if(p1 && p2){
+      var fade = clamp(1 - Math.abs(gz)/34, 0, 1);
+      ctx.strokeStyle = 'rgba(34,224,255,' + (0.04 + 0.10*fade) + ')';
+      ctx.beginPath();
+      ctx.moveTo(cx + p1.x*scale, cy - p1.y*scale);
+      ctx.lineTo(cx + p2.x*scale, cy - p2.y*scale);
+      ctx.stroke();
+    }
+  }
+
+  /* --- fighters --- */
+  drawFighter(ctx, cx, cy, scale, camX, camY, camZ, yaw, pitch, -2.6, -7.5, '#22e0ff', 'LODI', G.lodi);
+  drawFighter(ctx, cx, cy, scale, camX, camY, camZ, yaw, pitch,  2.6, -7.5, '#ff2e88', 'WERPANOT', G.werp);
+
+  /* --- particles --- */
+  for(var i=0;i<VR.particles.length;i++){
+    var pt = VR.particles[i];
+    var pp = project(pt.x, pt.y, pt.z, camX, camY, camZ, yaw, pitch);
+    if(!pp) continue;
+    var r = Math.max(1, (pt.size * scale) / Math.max(pp.d, 0.5));
+    ctx.globalAlpha = clamp(pt.life, 0, 1);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(cx + pp.x*scale, cy - pp.y*scale, r, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  /* --- vignette --- */
+  var vg = ctx.createRadialGradient(cx, cy, eh*0.25, cx, cy, eh*0.85);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(ox, oy, ew, eh);
+}
+
+function drawFighter(ctx, cx, cy, scale, camX, camY, camZ, yaw, pitch, fx, fz, color, name, st){
+  var head = project(fx, 1.15, fz, camX, camY, camZ, yaw, pitch);
+  var feet = project(fx, -1.55, fz, camX, camY, camZ, yaw, pitch);
+  if(!head || !feet) return;
+
+  var hx = cx + head.x*scale, hy = cy - head.y*scale;
+  var fy = cy - feet.y*scale;
+  var bodyH = Math.abs(fy - hy);
+  if(bodyH < 2) return;
+
+  var bob = Math.sin(VR.t * 2.2 + (fx > 0 ? 1.6 : 0)) * bodyH * 0.035;
+  hy += bob;
+
+  var r = bodyH * 0.30;
+  var alive = st.hp > 0;
+  var alpha = alive ? 1 : 0.25;
+
+  ctx.globalAlpha = alpha;
+
+  /* glow */
+  var gl = ctx.createRadialGradient(hx, hy + bodyH*0.35, 0, hx, hy + bodyH*0.35, r*2.6);
+  gl.addColorStop(0, hexA(color, 0.42));
+  gl.addColorStop(1, hexA(color, 0));
+  ctx.fillStyle = gl;
+  ctx.beginPath();
+  ctx.arc(hx, hy + bodyH*0.35, r*2.6, 0, Math.PI*2);
+  ctx.fill();
+
+  /* body */
+  ctx.fillStyle = hexA(color, 0.20);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.5, VR.dpr * 1.6);
+  ctx.beginPath();
+  ctx.ellipse(hx, hy + bodyH*0.42, r*0.78, bodyH*0.40, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+
+  /* head */
+  ctx.beginPath();
+  ctx.arc(hx, hy, r*0.62, 0, Math.PI*2);
+  ctx.fillStyle = hexA(color, 0.30);
+  ctx.fill();
+  ctx.stroke();
+
+  /* core */
+  ctx.beginPath();
+  ctx.arc(hx, hy, r*0.24, 0, Math.PI*2);
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  /* name + hp bar */
+  var barW = r * 3.0;
+  var barY = hy - r * 1.5;
+  ctx.globalAlpha = alpha * 0.95;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(hx - barW/2, barY, barW, Math.max(3, VR.dpr*3));
+  ctx.fillStyle = color;
+  var pct = clamp(st.hp / st.max, 0, 1);
+  ctx.fillRect(hx - barW/2, barY, barW * pct, Math.max(3, VR.dpr*3));
+
+  ctx.fillStyle = color;
+  ctx.font = '700 ' + Math.max(9, Math.round(r*0.42)) + 'px -apple-system,Segoe UI,Roboto,sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(name, hx, barY - Math.max(5, r*0.22));
+
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'left';
+}
+
+function hexA(hex, a){
+  var h = hex.replace('#','');
+  if(h.length === 3){ h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2]; }
+  var r = parseInt(h.substring(0,2),16);
+  var g = parseInt(h.substring(2,4),16);
+  var b = parseInt(h.substring(4,6),16);
+  return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+}
+
+function vrSpawnParticles(){
+  for(var i=0;i<3;i++){
+    VR.particles.push({
+      x: rnd(-9, 9),
+      y: rnd(-1.2, 3.2),
+      z: rnd(-22, -3),
+      size: rnd(0.02, 0.07),
+      life: 1,
+      color: Math.random() < 0.5 ? '#22e0ff' : '#ff2e88'
+    });
+  }
+}
+
+function vrLoop(){
+  if(!VR.active) return;
+  VR.t += 0.016;
+
+  /* smooth look */
+  VR.yaw   += (VR.targetYaw   - VR.yaw)   * 0.12;
+  VR.pitch += (VR.targetPitch - VR.pitch) * 0.12;
+
+  /* particles */
+  vrSpawnParticles();
+  for(var i=VR.particles.length-1;i>=0;i--){
+    var p = VR.particles[i];
+    p.y += 0.004;
+    p.life -= 0.006;
+    if(p.life <= 0) VR.particles.splice(i,1);
+  }
+  if(VR.particles.length > 160) VR.particles.splice(0, VR.particles.length - 160);
+
+  var ctx = VR.ctx, c = VR.canvas;
+  ctx.setTransform(VR.dpr, 0, 0, VR.dpr, 0, 0);
+  ctx.clearRect(0, 0, VR.w, VR.h);
+
+  var halfW = VR.w / 2;
+  var ipd = 0.055;
+
+  drawEye(ctx, 0, 0, halfW, VR.h, -ipd);
+  drawEye(ctx, halfW, 0, halfW, VR.h, ipd);
+
+  /* divider */
+  ctx.fillStyle = 'rgba(0,0,0,0.9)';
+  ctx.fillRect(halfW - 1, 0, 2, VR.h);
+
+  VR.raf = requestAnimationFrame(vrLoop);
+}
+
+function vrStart(){
+  VR.canvas = $('#vrCanvas');
+  VR.ctx = VR.canvas.getContext('2d');
+  VR.active = true;
+  VR.t = 0;
+  VR.yaw = 0; VR.pitch = 0;
+  VR.targetYaw = 0; VR.targetPitch = 0;
+  VR.particles = [];
+  vrResize();
+  $('#vrCenter').style.display = 'none';
+  AC();
+  sfxCharge();
+  VR.raf = requestAnimationFrame(vrLoop);
+}
+
+function vrStop(){
+  VR.active = false;
+  if(VR.raf) cancelAnimationFrame(VR.raf);
+  VR.raf = 0;
+  VR.gyroOn = false;
+  window.removeEventListener('deviceorientation', onGyro);
+  $('#vrCenter').style.display = 'flex';
+  showScreen('titleScreen');
+}
+
+function onGyro(e){
+  if(!VR.active) return;
+  if(e.alpha === null && e.beta === null) return;
+  var beta = e.beta || 0;
+  var gamma = e.gamma || 0;
+  VR.targetYaw = clamp(gamma * Math.PI / 180 * 1.4, -1.2, 1.2);
+  VR.targetPitch = clamp((beta - 90) * Math.PI / 180 * 0.9, -0.7, 0.7);
+}
+
+function enableGyro(){
+  if(typeof DeviceOrientationEvent !== 'undefined' &&
+     typeof DeviceOrientationEvent.requestPermission === 'function'){
+    DeviceOrientationEvent.requestPermission().then(function(state){
+      if(state === 'granted'){
+        window.addEventListener('deviceorientation', onGyro);
+        VR.gyroOn = true;
+        $('#vrGyro').textContent = 'GYRO ON';
+        $('#vrHint').textContent = 'Igalaw ang phone para tumingin';
+      } else {
+        $('#vrHint').textContent = 'Hindi pinayagan ang gyro — i-drag na lang ang screen';
+      }
+    }).catch(function(){
+      $('#vrHint').textContent = 'Hindi available ang gyro — i-drag na lang ang screen';
+    });
+  } else if(typeof DeviceOrientationEvent !== 'undefined'){
+    window.addEventListener('deviceorientation', onGyro);
+    VR.gyroOn = true;
+    $('#vrGyro').textContent = 'GYRO ON';
+    $('#vrHint').textContent = 'Igalaw ang phone para tumingin';
+  } else {
+    $('#vrHint').textContent = 'Walang gyro sa device na ito — i-drag ang screen';
+  }
+}
+
+/* drag-to-look fallback */
+function vrPointerDown(e){
+  VR.drag = true;
+  var t = e.touches ? e.touches[0] : e;
+  VR.lastX = t.clientX; VR.lastY = t.clientY;
+}
+function vrPointerMove(e){
+  if(!VR.drag || VR.gyroOn) return;
+  var t = e.touches ? e.touches[0] : e;
+  var dx = t.clientX - VR.lastX;
+  var dy = t.clientY - VR.lastY;
+  VR.lastX = t.clientX; VR.lastY = t.clientY;
+  VR.targetYaw = clamp(VR.targetYaw - dx * 0.004, -1.2, 1.2);
+  VR.targetPitch = clamp(VR.targetPitch + dy * 0.003, -0.7, 0.7);
+  if(e.cancelable) e.preventDefault();
+}
+function vrPointerUp(){ VR.drag = false; }
+
+/* =========================================================
+   WIRING
+   ========================================================= */
+function syncToggles(){
+  var s = soundOn ? 'true' : 'false';
+  var v = voiceOn ? 'true' : 'false';
+  $('#tgSound').setAttribute('aria-pressed', s);
+  $('#tgSound2').setAttribute('aria-pressed', s);
+  $('#tgVoice').setAttribute('aria-pressed', v);
+  $('#tgVoice2').setAttribute('aria-pressed', v);
+  $('#tgSound').textContent = soundOn ? '🔊 TUNOG' : '🔇 TUNOG';
+  $('#tgSound2').textContent = soundOn ? '🔊' : '🔇';
+  $('#tgVoice').textContent = voiceOn ? '🗣 BOSES' : '🚫 BOSES';
+  $('#tgVoice2').textContent = voiceOn ? '🗣' : '🚫';
+}
+
+function toggleSound(){
+  soundOn = !soundOn;
+  localStorage.setItem('lw-sound', String(soundOn));
+  syncToggles();
+  if(soundOn) sfxClick();
+}
+function toggleVoice(){
+  voiceOn = !voiceOn;
+  localStorage.setItem('lw-voice', String(voiceOn));
+  syncToggles();
+  if(!voiceOn && 'speechSynthesis' in window){ window.speechSynthesis.cancel(); }
+  if(voiceOn) say('Boses on.', 'lodi');
+}
+
+$('#tgSound').addEventListener('click', toggleSound);
+$('#tgSound2').addEventListener('click', toggleSound);
+$('#tgVoice').addEventListener('click', toggleVoice);
+$('#tgVoice2').addEventListener('click', toggleVoice);
+
+$('#btnStart').addEventListener('click', startBattle);
+$('#btnVR').addEventListener('click', function(){ sfxClick(); showScreen('vrScreen'); });
+$('#btnVR2').addEventListener('click', function(){ sfxClick(); showScreen('vrScreen'); });
+
+$('#vrGo').addEventListener('click', vrStart);
+$('#vrBack').addEventListener('click', function(){ sfxClick(); showScreen('titleScreen'); });
+$('#vrExit').addEventListener('click', function(){ sfxClick(); vrStop(); });
+$('#vrGyro').addEventListener('click', enableGyro);
+
+$('#btnAgain').addEventListener('click', function(){ sfxClick(); resetGame(); });
+$('#btnHome').addEventListener('click', function(){ sfxClick(); showScreen('titleScreen'); });
+
+elActions.addEventListener('click', function(e){
+  var b = e.target.closest ? e.target.closest('.act') : null;
+  if(!b || b.disabled) return;
+  playerAct(b.getAttribute('data-move'));
+});
+
+/* VR canvas events */
+var vc = $('#vrCanvas');
+vc.addEventListener('mousedown', vrPointerDown);
+vc.addEventListener('mousemove', vrPointerMove);
+window.addEventListener('mouseup', vrPointerUp);
+vc.addEventListener('touchstart', vrPointerDown, {passive:true});
+vc.addEventListener('touchmove', vrPointerMove, {passive:false});
+vc.addEventListener('touchend', vrPointerUp);
+
+window.addEventListener('resize', function(){
+  if(VR.active) vrResize();
+});
+
+/* init */
+syncToggles();
+render();
+setActionsEnabled(false);
+
+})();
+</script>
+</body>
+</html>
